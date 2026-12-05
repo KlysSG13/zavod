@@ -1,0 +1,62 @@
+{
+  "name": "Заводь · Backwater — тихая память",
+  "short_name": "Заводь",
+  "description": "Скажите, сфотографируйте или напишите — это станет структурой и останется на вашем устройстве. Офлайн, приватно, RU/EN.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "theme_color": "#0A1E23",
+  "background_color": "#0A1E23",
+  "lang": "ru",
+  "dir": "ltr",
+  "categories": ["productivity", "utilities"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Захват",
+      "short_name": "Захват",
+      "description": "Сразу записать мысль: голос, фото или текст",
+      "url": "./?go=capture",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Поиск",
+      "short_name": "Поиск",
+      "description": "Найти в своих заметках",
+      "url": "./?go=search",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "docs/mobile-feed-dark-ru.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Лента — тёмная тема (RU)"
+    },
+    {
+      "src": "docs/mobile-capture-ru.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Захват с живым разбором: дата, сумма, темы"
+    },
+    {
+      "src": "docs/mobile-feed-light-en.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Feed — light theme (EN)"
+    }
+  ]
+}

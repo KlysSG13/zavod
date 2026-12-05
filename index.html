@@ -13,6 +13,14 @@
 <meta name="twitter:card" content="summary">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='7' fill='%230A1E23'/%3E%3Cpath d='M3 14c2.2 0 2.6 2.6 4.8 2.6S10 14 12 14s2.4 2.6 4.6 2.6S19 14 21 14' stroke='%2322D3EE' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M3 17.4c2.2 0 2.6 2.4 4.8 2.4S10 17.4 12 17.4s2.4 2.4 4.6 2.4 2.2-2.4 4.4-2.4' stroke='%23123A42' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16.4' cy='6.6' r='1.7' fill='%23F5A524'/%3E%3Ccircle cx='13.2' cy='4.6' r='.9' fill='%23A3E635'/%3E%3Ccircle cx='19.2' cy='4.2' r='.7' fill='%2322D3EE'/%3E%3C/svg%3E">
+<!-- PWA-слой: манифест + иконки + тема; по file:// просто игнорируются -->
+<meta name="theme-color" content="#0A1E23">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Заводь">
 <title>Заводь — тихая память</title>
 <!--
   ============================================================================
@@ -52,6 +60,14 @@
      Pages (branch: main, folder: /).
   3. Горячие клавиши: N — захват, «/» — поиск, Esc — закрыть.
      / Hotkeys: N — capture, “/” — search, Esc — close.
+  4. PWA (с 1.1): рядом с index.html лежат manifest.webmanifest, sw.js
+     и icons/ — на GitHub Pages приложение устанавливается на домашний
+     экран (кнопка в шапке) и работает офлайн; по file:// воркер просто
+     не регистрируется, остальное без изменений.
+     / PWA (since 1.1): manifest.webmanifest, sw.js and icons/ sit next
+     to index.html — on GitHub Pages the app installs to the home screen
+     (button in the header) and works offline; over file:// the worker
+     simply doesn't register, everything else unchanged.
 
   ПРИВАТНОСТЬ / PRIVACY
   ---------------------
@@ -94,7 +110,7 @@
   core-parse, core-search, core-related, core-patterns, app-shell,
   feed-view, capture-panel, search-view, note-drawer, patterns-view,
   digest-view, settings-panel, export-import, demo-seed,
-  welcome-onboarding.
+  welcome-onboarding, pwa-install.
 
   КАК ВЫНЕСТИ БЛОК В ES-МОДУЛЬ / EXTRACTING A BLOCK INTO AN ES MODULE
   ------------------------------------------------------------------
@@ -211,7 +227,9 @@ html[data-theme="light"] kbd.zv-kbd{background:rgba(18,51,58,.08);border-color:r
 /* ===== BLOCK: core-layout ===== */
 .zv-app{position:relative;z-index:1;height:100dvh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
 .zv-header{
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 16px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  /* сверху — вырез статус-бара в standalone-режиме PWA / сверху — safe-area */
+  padding:calc(9px + env(safe-area-inset-top,0px)) 16px 9px;
   background:color-mix(in srgb,var(--zv-surface) 84%,transparent);
   backdrop-filter:blur(14px);border-bottom:1px solid var(--zv-line);
 }
@@ -245,6 +263,7 @@ html[data-theme="light"] kbd.zv-kbd{background:rgba(18,51,58,.08);border-color:r
 .zv-header__btn svg{width:16px;height:16px}
 .zv-header__btn--icon{width:34px;padding:0}
 .zv-header__btn--muted-on{color:var(--zv-amber);border-color:rgba(245,165,36,.5)}
+.zv-header__btn[hidden]{display:none}/* display:inline-flex иначе перебивает hidden */
 .zv-capture-btn{
   background:linear-gradient(135deg,#155E6B,#0E7490 55%,var(--zv-amber));
   color:#FFF9EC;font-weight:800;box-shadow:0 5px 20px rgba(34,211,238,.28);
@@ -653,6 +672,9 @@ zavod-capture-panel[data-open="true"]{display:flex}
     <button class="zv-header__btn zv-header__btn--icon" id="zv-search-top" title="Поиск (/)" aria-label="Поиск (/)" data-i18n-title="Поиск (/)" data-i18n-aria="Поиск (/)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
     </button>
+    <button class="zv-header__btn zv-header__btn--icon" id="zv-install" title="Установить как приложение" aria-label="Установить как приложение" data-i18n-title="Установить как приложение" data-i18n-aria="Установить как приложение" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+    </button>
     <button class="zv-header__btn zv-header__btn--icon" id="zv-mute" title="Звук вкл/выкл" aria-label="Звук вкл/выкл" data-i18n-title="Звук вкл/выкл" data-i18n-aria="Звук вкл/выкл"></button>
     <button class="zv-header__btn zv-header__btn--icon" id="zv-lang" title="Language / Язык" aria-label="Language / Язык"><span id="zv-lang-label" style="font-weight:800">RU</span></button>
     <button class="zv-header__btn zv-header__btn--icon" id="zv-theme" title="Тема" aria-label="Тема" data-i18n-title="Тема" data-i18n-aria="Тема"></button>
@@ -749,7 +771,7 @@ const MODEL = {
 const I18N_EN = {
   "Заводь": "Backwater",
   "Заводь — тихая память": "Backwater — a quiet memory",
-  "Заводь 1.0 · тихая память · один файл": "Backwater 1.0 · quiet memory · one file",
+  "Заводь 1.1 · тихая память · PWA": "Backwater 1.1 · quiet memory · PWA",
   "Захватить": "Capture", "Захватить (N)": "Capture (N)", "Захват": "Capture",
   "Поиск (/)": "Search (/)", "Поиск": "Search", "Тема": "Theme",
   "Тёмная тема": "Dark theme", "Светлая тема": "Light theme", "Тёмная": "Dark", "Светлая": "Light",
@@ -923,7 +945,7 @@ const I18N_EN = {
   "Хранилище: IndexedDB": "Storage: IndexedDB",
   "Хранилище: localStorage · без вложений": "Storage: localStorage · no attachments",
   "Данные не покидают устройство": "Data never leaves this device",
-  "Заводы 1.0": "Backwater 1.0",
+  "Заводы 1.1": "Backwater 1.1",
   "Б": "B", "КБ": "KB", "МБ": "MB"
 };
 const I18N = {
@@ -1495,7 +1517,8 @@ const Icons = {
   calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
   coins: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14.2 5.3A6 6 0 1110.4 20M9 6.8v4.4M7 9h4"/></svg>',
   tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4L11 3.8A2 2 0 009.6 3.2H4a1 1 0 00-1 1v5.6a2 2 0 00.6 1.4l9.6 9.6a2 2 0 002.8 0l4.6-4.6a2 2 0 000-2.8z"/><path d="M7 7h.01"/></svg>',
-  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3.5V11c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5.5z"/><path d="M8.5 12l2.3 2.3 4.7-4.8"/></svg>'
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3.5V11c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5.5z"/><path d="M8.5 12l2.3 2.3 4.7-4.8"/></svg>',
+  install: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>'
 };
 
 const U = {
@@ -4304,6 +4327,23 @@ const SettingsPanel = {
       }, l));
     }
     body.append(soundRow);
+    /* приложение (PWA): статус + установка */
+    sec(t("Приложение (PWA)"));
+    const appRow = U.h("div", { cls: "zv-toolbar" });
+    appRow.append(U.h("span", { cls: "zv-chip zv-chip--active" }, t("Заводь 1.1 · PWA")));
+    const pwaStatus = PWA.status();
+    if (pwaStatus === "prompt") {
+      appRow.append(U.h("button", {
+        cls: "zv-btn zv-btn--primary",
+        on: { click: () => PWA.promptInstall() }
+      }, U.icon("install"), t("Установить приложение")));
+    }
+    body.append(appRow);
+    body.append(U.h("p", { cls: "zv-modal__note" },
+      pwaStatus === "installed" ? t("Запущено как приложение — офлайн, без браузерной строки") :
+      pwaStatus === "ios" ? t("iOS: Поделиться → «На экран „Домой“» — и Заводь станет приложением") :
+      pwaStatus === "file" ? t("Сервис-воркер не запускается по file://, но офлайн всё равно работает: данные — в IndexedDB") :
+      t("В браузере: меню → «Установить приложение» (Chrome, Edge, Android) — оболочка и данные останутся офлайн")));
     /* режим приватности */
     sec(t("Режим приватности"));
     const modeRow = U.h("div", { cls: "zv-toolbar" });
@@ -4869,10 +4909,126 @@ Shell.showWelcome = function () {
 };
 /* ===== /BLOCK: welcome-onboarding ===== */
 
+/* ===== BLOCK: pwa-install (PWA: установка, офлайн, обновления) ===== */
+/* Манифест + сервис-воркер рядом с index.html. Кнопка установки в шапке
+   появляется, только когда браузер готов (beforeinstallprompt); iOS
+   честно отправляется к «На экран „Домой“». Скачанное обновление
+   предлагается тостом с кнопкой перезапуска. Ярлыки запуска манифеста
+   (?go=capture | search) открывают захват/поиск. По file:// воркер
+   не регистрируется — всё остальное работает как раньше. */
+Object.assign(I18N_EN, {
+  "Установить как приложение": "Install as an app",
+  "Установить приложение": "Install the app",
+  "Установка отменена": "Install cancelled",
+  "Заводь установлена — работает офлайн, как приложение": "Backwater is installed — it works offline, like an app",
+  "Скачано обновление Заводи": "A Backwater update has arrived",
+  "Перезапустить": "Restart",
+  "Приложение (PWA)": "App (PWA)",
+  "Запущено как приложение — офлайн, без браузерной строки": "Running as an app — offline, no browser bar",
+  "iOS: Поделиться → «На экран „Домой“» — и Заводь станет приложением": "iOS: Share → “Add to Home Screen” — and Backwater becomes an app",
+  "В браузере: меню → «Установить приложение» (Chrome, Edge, Android) — оболочка и данные останутся офлайн": "In a browser: menu → “Install app” (Chrome, Edge, Android) — the shell and the data stay offline",
+  "Сервис-воркер не запускается по file://, но офлайн всё равно работает: данные — в IndexedDB": "No service worker over file://, yet offline still works: the data is in IndexedDB",
+  "Заводь 1.1 · PWA": "Backwater 1.1 · PWA"
+});
+const PWA = {
+  deferred: null, reg: null,
+  init() {
+    this.applyGoShortcut();
+    /* регистрация воркера: только http(s) — file:// не умеет, это норма */
+    const swOk = "serviceWorker" in navigator &&
+      (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname));
+    if (swOk) {
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).then((reg) => {
+        this.reg = reg;
+        reg.addEventListener("updatefound", () => {
+          const w = reg.installing;
+          if (!w) return;
+          w.addEventListener("statechange", () => {
+            if (w.state === "installed" && navigator.serviceWorker.controller) this.offerUpdate();
+          });
+        });
+      }).catch((e) => { console.warn("sw: не зарегистрирован", e); });
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloaded) return; reloaded = true; location.reload();
+      });
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      this.deferred = e;
+      this.updateInstallButton();
+    });
+    window.addEventListener("appinstalled", () => {
+      this.deferred = null;
+      this.updateInstallButton();
+      Toasts.show({ msg: t("Заводь установлена — работает офлайн, как приложение"), kind: "ok" });
+    });
+    this.updateInstallButton();
+    const btn = document.getElementById("zv-install");
+    if (btn) btn.addEventListener("click", () => this.promptInstall());
+  },
+  standalone() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true;
+  },
+  isIOS() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  },
+  updateInstallButton() {
+    const btn = document.getElementById("zv-install");
+    if (btn) btn.hidden = !(this.deferred && !this.standalone());
+  },
+  async promptInstall() {
+    if (!this.deferred) return;
+    this.deferred.prompt();
+    const choice = await this.deferred.userChoice;
+    if (!choice || choice.outcome !== "accepted") {
+      Toasts.show({ msg: t("Установка отменена") });
+    }
+    this.deferred = null;
+    this.updateInstallButton();
+  },
+  offerUpdate() {
+    Toasts.show({
+      msg: t("Скачано обновление Заводи"),
+      undoLabel: t("Перезапустить"),
+      onUndo: () => this.applyUpdate(),
+      kind: "ok", ms: 9000
+    });
+  },
+  applyUpdate() {
+    const w = this.reg && (this.reg.waiting || this.reg.installing);
+    if (w) w.postMessage("SKIP_WAITING");
+  },
+  applyGoShortcut() {
+    try {
+      const go = new URLSearchParams(location.search).get("go");
+      if (!go || !store.state.settings.onboarded) return; /* новичка встречает welcome */
+      setTimeout(() => {
+        if (go === "capture") bus.emit("capture:open");
+        else if (go === "search") { Shell.navigate("search"); bus.emit("search:focus"); }
+      }, 400);
+    } catch (e) { /* кривой query — тихо игнорируем */ }
+  },
+  /* статус для настроек: "installed" | "prompt" | "ios" | "file" | "browser" */
+  status() {
+    if (this.standalone()) return "installed";
+    if (this.isIOS()) return "ios";
+    if (this.deferred) return "prompt";
+    if (location.protocol === "file:") return "file";
+    return "browser";
+  }
+};
+/* ===== /BLOCK: pwa-install ===== */
+
 /* ===== BLOCK: app-boot ===== */
 /* Точка входа: init store → демо-seed → язык/тема → shell → welcome. */
 function applyTheme() {
   document.documentElement.dataset.theme = store.state.settings.theme === "light" ? "light" : "dark";
+  /* theme-color следует за темой — цвет статус-бара в PWA/браузере */
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", store.state.settings.theme === "light" ? "#F5EFE3" : "#0A1E23");
 }
 function applyLang() {
   I18N.setLang(store.state.settings.lang || "ru");
@@ -4901,6 +5057,7 @@ function applyLang() {
   /* данные могли прийти из хранилища без событий — перерисовать все блоки */
   bus.emit("store:changed", { reasons: ["*"] });
   Shell.init();
+  PWA.init(); /* сервис-воркер + установка + ярлыки ?go= */
   applyLang();
   /* смена языка при живом демо — релокализация корпуса */
   bus.on("store:changed", (e) => {

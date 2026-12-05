@@ -5,13 +5,14 @@
 **A quiet memory — say it, snap it, type it. It becomes structure and stays on your device.**
 
 [![Live on GitHub Pages](https://img.shields.io/badge/live-GitHub%20Pages-22D3EE?style=flat-square&labelColor=0A1B1E)](https://klyssg13.github.io/zavod/)
+[![PWA: installable](https://img.shields.io/badge/PWA-installable-38BDF8?style=flat-square&labelColor=0A1B1E)](#run-it)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5A524?style=flat-square&labelColor=0A1B1E)](LICENSE)
 [![Languages](https://img.shields.io/badge/UI-RU%20%2F%20EN-A3E635?style=flat-square&labelColor=0A1B1E)](#languages)
 [![Offline-first](https://img.shields.io/badge/privacy-offline--first-155E6B?style=flat-square&labelColor=0A1B1E)](#privacy-first)
 
 [Live app](https://klyssg13.github.io/zavod/) · [Русская версия README](README.ru.md) · [Screenshots](#screenshots)
 
-*One `index.html` · zero dependencies · zero network calls by default*
+*One `index.html` + a PWA layer (manifest · service worker · icons) · zero dependencies · zero network calls by default*
 
 </div>
 
@@ -56,14 +57,16 @@ The UI ships in **English and Russian** and auto-detects your browser language o
 ## Run it
 
 - **Online** — open <https://klyssg13.github.io/zavod/> (GitHub Pages).
+- **Install as an app (PWA)** — open the site in Chrome / Edge / Samsung Internet (Android or desktop) and press the download button in the header (or browser menu → *Install app*); on iOS: Safari → *Share* → *Add to Home Screen*. It then starts standalone, without a browser bar, and works fully offline — the service worker caches the shell, the data stays in IndexedDB on your device. Long-press the icon for launch shortcuts: **Capture** and **Search**.
 - **Offline** — download [`index.html`](index.html) and double-click it. Everything works over `file://`, data stays on disk.
-- **Self-host** — one static file: drop it on any static host, no build step.
+- **Self-host** — a handful of static files (`index.html`, `manifest.webmanifest`, `sw.js`, `icons/`): drop them on any static host, no build step.
 
 First run offers a 24-note demo corpus (respects your language choice) or a clean start — your own notes, your data.
 
 ## Tech facts
 
-- A single self-contained `index.html` (~290 KB): all CSS, JS, icons (inline SVG) and sounds (WebAudio) inside.
+- The core is a single self-contained `index.html` (~290 KB): all CSS, JS, icons (inline SVG) and sounds (WebAudio) inside.
+- Since 1.1 it is an installable **PWA**: `manifest.webmanifest`, `sw.js` (cache-first shell, network-first navigations, updates offered with a one-tap restart) and PNG icons rendered from the app's own logo — still no build step, still zero runtime dependencies. Over `file://` the worker simply doesn't register, everything else works as before. The worker never touches LLM requests or other origins.
 - Vanilla JavaScript, zero dependencies, zero build tooling.
 - Custom blocks: store (actions + validation + IndexedDB persistence, debounced 300 ms), capture, feed, search, patterns, settings — talking over a tiny event bus.
 - 101 automated logic tests (parsing, search, patterns, actions, seed) run green before every release.
@@ -74,6 +77,14 @@ First run offers a 24-note demo corpus (respects your language choice) or a clea
 <p align="center">
   <img src="docs/feed-light-en.png" alt="Backwater — light theme, English UI" width="820">
 </p>
+
+<p align="center">
+  <img src="docs/mobile-feed-dark-ru.png" alt="Backwater as an installed PWA on a phone — dark feed (RU)" width="260">
+  <img src="docs/mobile-capture-ru.png" alt="Capture with live parse on a phone (RU)" width="260">
+  <img src="docs/mobile-feed-light-en.png" alt="Backwater on a phone — light theme (EN)" width="260">
+</p>
+
+*On a phone: install once — and it behaves like a native app: offline, no browser bar.*
 
 *Left to its own devices, the water remembers.* · [Русская версия](README.ru.md)
 
